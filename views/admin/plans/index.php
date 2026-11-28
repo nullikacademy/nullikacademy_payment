@@ -28,7 +28,7 @@
         <td><?= e($p['duration']) ?></td>
         <td dir="ltr"><?= e(to_persian_digits((string) $p['price_usdt'])) ?></td>
         <td><?= e(money_irt((int) $p['price_irt'])) ?></td>
-        <td><?= $p['mode_type'] === 'email_password' ? 'ایمیل/رمز' : 'شناسه سازمانی' ?></td>
+        <td><?= ['email_password' => 'ایمیل/رمز', 'organization_id' => 'شناسه سازمانی', 'session_id' => 'توکن نشست'][$p['mode_type']] ?? $p['mode_type'] ?></td>
         <td><span class="badge badge--<?= $p['status'] === 'active' ? 'approved' : 'rejected' ?>"><?= $p['status'] === 'active' ? 'فعال' : 'غیرفعال' ?></span></td>
         <td>
           <button class="link-btn" data-edit-plan>ویرایش</button>
@@ -69,6 +69,7 @@
           <select class="input" name="mode_type" id="planMode">
             <option value="email_password">ایمیل و رمز عبور</option>
             <option value="organization_id">شناسه سازمانی</option>
+            <option value="session_id">توکن نشست (ChatGPT)</option>
           </select>
         </div>
         <div class="field"><label class="field__label">وضعیت</label>

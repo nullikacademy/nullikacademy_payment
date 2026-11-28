@@ -58,22 +58,38 @@ final class OrderController extends Controller
             Response::error('پلن انتخابی معتبر نیست.', 422);
         }
 
-        // Mode-specific account validation.
-        if ($plan['mode_type'] === 'email_password') {
+        // Account validation depends on the plan's mode. A session-token plan
+        // whose customer could not capture the session falls back to email +
+        // password and is recorded as an ordinary email_password order.
+        $planMode = (string) $plan['mode_type'];
+        $effectiveMode = $planMode;
+
+        if ($planMode === 'email_password') {
             $account = $this->validate($request, [
                 'email'    => 'required|email|max:190',
                 'password' => 'required|min:4|max:190',
             ]);
-        } else {
+        } elseif ($planMode === 'organization_id') {
             $account = $this->validate($request, [
                 'email'           => 'required|email|max:190',
                 'organization_id' => 'required|max:190',
             ]);
+        } else { // session_id
+            if ((string) $request->input('account_method', 'session') === 'password') {
+                $effectiveMode = 'email_password';
+                $account = $this->validate($request, [
+                    'email'    => 'required|email|max:190',
+                    'password' => 'required|min:4|max:190',
+                ]);
+            } else {
+                $account = $this->validateSession($request);
+            }
         }
 
         $payload = array_merge($data, $account, [
-            'tool_id'       => (int) $plan['tool_id'],
-            'receipt_token' => $request->input('receipt_token'),
+            'tool_id'        => (int) $plan['tool_id'],
+            'receipt_token'  => $request->input('receipt_token'),
+            'effective_mode' => $effectiveMode,
         ]);
 
         $result = (new OrderService())->create($payload, $request->ip(), $request->userAgent());
@@ -98,5 +114,35 @@ final class OrderController extends Controller
             Response::error('ابتدا شماره موبایل خود را تأیید کنید.', 403);
         }
         return (string) $mobile;
+    }
+
+    /**
+     * Validate a pasted ChatGPT session blob. Email is optional here — the
+     * JSON already identifies the account — but kept when the client parsed
+     * one out of it, so the admin list stays searchable.
+     *
+     * @return array{session_token:string,email?:string}
+     */
+    private function validateSession(Request $request): array
+    {
+        $token = trim((string) $request->input('session_token', ''));
+        if ($token === '') {
+            Response::error('محتوای نشست را وارد کنید.', 422, ['session_token' => ['این فیلد الزامی است.']]);
+        }
+        if (strlen($token) > 20000) {
+            Response::error('محتوای نشست بیش از حد بزرگ است. مطمئن شوید فقط صفحهٔ نشست را کپی کرده‌اید.', 422);
+        }
+
+        $decoded = json_decode($token, true);
+        if (!is_array($decoded) || (!isset($decoded['accessToken']) && !isset($decoded['user']))) {
+            Response::error('توکن نشست معتبر نیست. مطمئن شوید در ChatGPT وارد شده‌اید و کل صفحه را کپی کرده‌اید.', 422);
+        }
+
+        $account = ['session_token' => $token];
+        $email = trim((string) $request->input('email', ''));
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 190) {
+            $account['email'] = $email;
+        }
+        return $account;
     }
 }

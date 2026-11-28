@@ -55,17 +55,26 @@ final class TelegramService
     {
         $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
-        $password = '—';
-        if (($order['mode_type'] ?? '') === 'email_password' && !empty($order['password_enc'])) {
-            $password = $esc(Crypto::decrypt($order['password_enc']));
-        }
-
+        $mode = $order['mode_type'] ?? '';
         $receiptUrl = '—';
         if (!empty($order['receipt_token'])) {
             $receiptUrl = url('admin/receipts/' . $order['receipt_token']);
         }
 
-        $lines = [
+        // Account-method line varies by mode. The session token is a live
+        // credential, so — like the password caveat — it is never put in the
+        // message body; the admin opens the panel to read it.
+        $accountLines = [];
+        if ($mode === 'email_password') {
+            $password = (!empty($order['password_enc'])) ? $esc(Crypto::decrypt($order['password_enc'])) : '—';
+            $accountLines[] = '🔑 <b>رمز عبور:</b> ' . $password;
+        } elseif ($mode === 'organization_id') {
+            $accountLines[] = '🏢 <b>شناسه سازمانی:</b> ' . $esc($order['organization_id'] ?? '—');
+        } elseif ($mode === 'session_id') {
+            $accountLines[] = '🧩 <b>روش حساب:</b> توکن نشست ChatGPT — در پنل مدیریت';
+        }
+
+        $lines = array_merge([
             '🛒 <b>سفارش جدید در نالیک آکادمی</b>',
             '',
             '🔢 <b>شماره سفارش:</b> ' . $esc($order['order_number'] ?? ''),
@@ -75,11 +84,10 @@ final class TelegramService
             '📦 <b>پلن:</b> ' . $esc($order['plan_name'] ?? ''),
             '💵 <b>مبلغ:</b> ' . $esc(number_format((float) ($order['price_irt'] ?? 0))) . ' تومان (' . $esc($order['price_usdt'] ?? 0) . ' USDT)',
             '📧 <b>ایمیل:</b> ' . $esc($order['email'] ?? '—'),
-            '🔑 <b>رمز عبور:</b> ' . $password,
-            '🏢 <b>شناسه سازمانی:</b> ' . $esc($order['organization_id'] ?? '—'),
+        ], $accountLines, [
             '🧾 <b>رسید:</b> ' . $receiptUrl,
             '📅 <b>تاریخ:</b> ' . $esc($order['created_at'] ?? date('Y-m-d H:i:s')),
-        ];
+        ]);
 
         return implode("\n", $lines);
     }

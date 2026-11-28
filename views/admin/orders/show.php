@@ -27,6 +27,11 @@
         <span class="reveal__masked" data-real="<?= e($order['password_plain']) ?>">••••••••</span>
         <button class="reveal__btn" type="button">نمایش</button>
       </dd></div>
+      <?php elseif ($order['mode_type'] === 'session_id'): ?>
+      <div><dt>روش حساب</dt><dd>توکن نشست ChatGPT</dd></div>
+      <?php if ($order['session_expires']): ?>
+      <div><dt>انقضای نشست</dt><dd dir="ltr"><?= e($order['session_expires']) ?></dd></div>
+      <?php endif; ?>
       <?php else: ?>
       <div><dt>شناسه سازمانی</dt><dd dir="ltr"><?= e($order['organization_id'] ?? '—') ?></dd></div>
       <?php endif; ?>
@@ -45,6 +50,26 @@
     <p class="page-sub">رسیدی بارگذاری نشده است.</p>
     <?php endif; ?>
   </section>
+
+  <?php if ($order['mode_type'] === 'session_id'): ?>
+  <section class="glass detail-card detail-card--wide">
+    <h2 class="detail-card__title">توکن نشست ChatGPT</h2>
+    <p class="page-sub">برای فعال‌سازی اکانت مشتری، این توکن را دانلود یا کپی کنید.
+      <?php if ($order['session_expires']): ?>انقضا: <strong dir="ltr"><?= e($order['session_expires']) ?></strong><?php endif; ?>
+    </p>
+    <?php if (!empty($order['session_json'])): ?>
+    <div class="session-token" id="sessionToken" data-filename="session-<?= e($order['order_number']) ?>.json">
+      <textarea class="input session-token__area" dir="ltr" readonly rows="6" spellcheck="false"><?= e($order['session_json']) ?></textarea>
+      <div class="session-token__actions">
+        <button type="button" class="btn btn--ghost btn--sm" id="sessionCopyBtn">کپی</button>
+        <button type="button" class="btn btn--primary btn--sm" id="sessionDownloadBtn">دانلود فایل JSON</button>
+      </div>
+    </div>
+    <?php else: ?>
+    <p class="page-sub">توکنی ذخیره نشده است.</p>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
 
   <section class="glass detail-card">
     <h2 class="detail-card__title">تغییر وضعیت</h2>
