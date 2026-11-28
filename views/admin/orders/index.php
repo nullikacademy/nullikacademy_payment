@@ -48,7 +48,7 @@ $qs = function (array $overrides) use ($filters, $page) {
       <tr>
         <td dir="ltr"><?= e($o['order_number']) ?></td>
         <td><?= e($o['first_name'] . ' ' . $o['last_name']) ?></td>
-        <td><span class="call-cell"><?= call_button($o['mobile']) ?><?= e(to_persian_digits($o['mobile'])) ?></span></td>
+        <td><span class="call-cell"><?= call_button($o['mobile']) ?><?= telegram_button($o['mobile']) ?><?= e(to_persian_digits($o['mobile'])) ?></span></td>
         <td><?= e($o['tool_name']) ?></td>
         <td><?= e($o['plan_name']) ?></td>
         <td><?= e(money_irt((int) $o['price_irt'])) ?></td>

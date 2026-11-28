@@ -98,20 +98,23 @@
 .receipt-thumb img { border-radius: var(--radius-sm); border: 1px solid var(--border); max-height: 280px; }
 .detail-card form { display: flex; flex-direction: column; gap: 12px; }
 
-/* ---------- Click-to-call ---------- */
-.call-cell { display: inline-flex; align-items: center; gap: 9px; direction: ltr; }
-.call-btn {
+/* ---------- Contact buttons (call / Telegram) ---------- */
+.call-cell { display: inline-flex; align-items: center; gap: 7px; direction: ltr; }
+.contact-btn {
   display: inline-grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px;
-  border-radius: 50%; color: var(--success);
-  background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.32);
-  transition: background 0.2s, transform 0.15s;
+  border-radius: 50%; transition: background 0.2s, transform 0.15s;
 }
-.call-btn:hover { background: rgba(34,197,94,0.26); transform: scale(1.06); }
-.call-btn:active { transform: scale(0.96); }
-.call-btn:focus-visible { outline: 2px solid var(--success); outline-offset: 2px; }
+.contact-btn--call { color: var(--success); background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.32); }
+.contact-btn--call:hover { background: rgba(34,197,94,0.26); }
+.contact-btn--tg { color: #3BA9E0; background: rgba(34,158,217,0.14); border: 1px solid rgba(34,158,217,0.32); }
+.contact-btn--tg:hover { background: rgba(34,158,217,0.26); }
+.contact-btn:hover { transform: scale(1.06); }
+.contact-btn:active { transform: scale(0.96); }
+.contact-btn--call:focus-visible { outline: 2px solid var(--success); outline-offset: 2px; }
+.contact-btn--tg:focus-visible { outline: 2px solid #3BA9E0; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .call-btn { transition: background 0.2s; }
-  .call-btn:hover, .call-btn:active { transform: none; }
+  .contact-btn { transition: background 0.2s; }
+  .contact-btn:hover, .contact-btn:active { transform: none; }
 }
 
 /* ---------- Notes / Timeline ---------- */
