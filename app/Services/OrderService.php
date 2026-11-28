@@ -40,12 +40,16 @@ final class OrderService
         // Server-side price authority — never trust client prices.
         $priceUsdt = (float) $plan['price_usdt'];
         $priceIrt = (int) $plan['price_irt'];
-        $mode = $plan['mode_type'];
+
+        // The checkout decides the effective mode (a session-token plan may
+        // fall back to email/password); fall back to the plan's own mode.
+        $mode = (string) ($data['effective_mode'] ?? $plan['mode_type']);
 
         // Mode-specific account fields.
         $email = null;
         $passwordEnc = null;
         $organizationId = null;
+        $sessionTokenEnc = null;
 
         if ($mode === 'email_password') {
             if (empty($data['email']) || empty($data['password'])) {
@@ -53,12 +57,20 @@ final class OrderService
             }
             $email = (string) $data['email'];
             $passwordEnc = Crypto::encrypt((string) $data['password']);
-        } else { // organization_id
+        } elseif ($mode === 'organization_id') {
             if (empty($data['email']) || empty($data['organization_id'])) {
                 return ['ok' => false, 'message' => 'ایمیل و شناسه سازمانی الزامی است.'];
             }
             $email = (string) $data['email'];
             $organizationId = (string) $data['organization_id'];
+        } else { // session_id
+            if (empty($data['session_token'])) {
+                return ['ok' => false, 'message' => 'توکن نشست الزامی است.'];
+            }
+            // Stored encrypted (AES-256-GCM), like the password; email is
+            // optional and only present when the client could parse it out.
+            $sessionTokenEnc = Crypto::encrypt((string) $data['session_token']);
+            $email = empty($data['email']) ? null : (string) $data['email'];
         }
 
         $mobile = normalize_mobile((string) $data['mobile']);
@@ -83,6 +95,7 @@ final class OrderService
                 'email'           => $email,
                 'password_enc'    => $passwordEnc,
                 'organization_id' => $organizationId,
+                'session_token_enc' => $sessionTokenEnc,
                 'price_usdt'      => $priceUsdt,
                 'price_irt'       => $priceIrt,
                 'payment_method'  => 'card_to_card',

@@ -98,7 +98,7 @@ final class PlanController extends Controller
             'duration'      => 'required|max:60',
             'duration_days' => 'integer',
             'price_usdt'    => 'required|numeric|min:0',
-            'mode_type'     => 'required|in:email_password,organization_id',
+            'mode_type'     => 'required|in:email_password,organization_id,session_id',
             'sort_order'    => 'integer',
             'status'        => 'in:active,inactive',
         ]);

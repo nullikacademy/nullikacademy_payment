@@ -11,6 +11,8 @@
   var plan = null;
   var tool = null;
   var resendTimer = null;
+  var sessionUrl = "https://chatgpt.com/api/auth/session";
+  var sessionFallback = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -36,12 +38,23 @@
     // step 4
     el.accountTitle = $("accountTitle");
     el.email = $("emailInput");
+    el.emailField = $("emailField");
     el.password = $("passwordInput");
     el.passwordField = $("passwordField");
     el.passwordToggle = $("passwordToggle");
     el.orgField = $("orgField");
     el.org = $("orgInput");
+    el.sessionPanel = $("sessionPanel");
+    el.sessionInput = $("sessionInput");
+    el.openSessionBtn = $("openSessionBtn");
+    el.sessionFallbackBtn = $("sessionFallbackBtn");
+    el.sessionRevertRow = $("sessionRevertRow");
+    el.sessionRevertBtn = $("sessionRevertBtn");
     el.accountNext = $("accountNextBtn");
+    var step4 = el.modal.querySelector('[data-step="4"]');
+    if (step4 && step4.getAttribute("data-session-url")) {
+      sessionUrl = step4.getAttribute("data-session-url");
+    }
     // step 5
     el.reviewCard = $("reviewCard");
     el.payNote = $("payNote");
@@ -71,9 +84,9 @@
   function open(selectedPlan, selectedTool) {
     plan = selectedPlan; tool = selectedTool;
 
-    var isOrg = plan.mode_type === "organization_id";
-    el.passwordField.hidden = isOrg;
-    el.orgField.hidden = !isOrg;
+    sessionFallback = false;
+    if (el.sessionInput) el.sessionInput.value = "";
+    applyAccountMode();
 
     el.accountTitle.textContent = "اطلاعات حساب " + tool.name + " خود را وارد کنید";
     el.payNote.innerHTML = 'لطفا مبلغ <b class="pay-note__amount">' + plan.price_irt_formatted +
@@ -223,7 +236,51 @@
 
   /* ---------- Step 4: account ---------- */
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+  function isSessionPlan() { return !!plan && plan.mode_type === "session_id"; }
+
+  /* Show the right field combination for the plan's account mode. */
+  function applyAccountMode() {
+    var org = plan.mode_type === "organization_id";
+    var session = isSessionPlan() && !sessionFallback;
+    var pwd = plan.mode_type === "email_password" || (isSessionPlan() && sessionFallback);
+
+    if (el.emailField) el.emailField.hidden = session;   // pure session needs no email
+    el.passwordField.hidden = !pwd;
+    el.orgField.hidden = !org;
+    if (el.sessionPanel) el.sessionPanel.hidden = !session;
+    if (el.sessionRevertRow) el.sessionRevertRow.hidden = !(isSessionPlan() && sessionFallback);
+  }
+
+  /* Validate a pasted ChatGPT session blob and pull the email out of it. */
+  function parseSession(text) {
+    var raw = (text || "").trim();
+    if (!raw) return { ok: false, message: "محتوای صفحهٔ نشست را وارد کنید." };
+    var data;
+    try { data = JSON.parse(raw); }
+    catch (e) { return { ok: false, message: "محتوای واردشده JSON معتبر نیست. کل صفحه را دوباره کپی کنید." }; }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return { ok: false, message: "محتوای نشست معتبر نیست." };
+    }
+    if (!data.accessToken && !data.user) {
+      return { ok: false, message: "به‌نظر می‌رسد در ChatGPT وارد نشده‌اید. ابتدا لاگین کنید و دوباره تلاش کنید." };
+    }
+    return {
+      ok: true,
+      email: (data.user && data.user.email) ? String(data.user.email) : "",
+      expires: data.expires || ""
+    };
+  }
+
   function accountNext() {
+    if (isSessionPlan() && !sessionFallback) {
+      var parsed = parseSession(el.sessionInput.value);
+      if (!parsed.ok) { UI.setError("sessionError", parsed.message); return; }
+      UI.setError("sessionError", "");
+      buildReview();
+      goto(5);
+      return;
+    }
+
     var ok = true;
     if (!validEmail(el.email.value.trim())) { UI.setError("emailError", "ایمیل معتبر نیست."); ok = false; }
     else UI.setError("emailError", "");
@@ -243,17 +300,26 @@
     var rows = [
       ["ابزار", tool.name],
       ["پلن", plan.name],
-      ["مدت", plan.duration],
-      ["ایمیل", el.email.value.trim()]
+      ["مدت", plan.duration]
     ];
-    if (plan.mode_type === "organization_id") rows.push(["شناسه سازمانی", el.org.value.trim()]);
-    else rows.push(["__password__", el.password.value]);
+    if (isSessionPlan() && !sessionFallback) {
+      var parsed = parseSession(el.sessionInput.value);
+      if (parsed.email) rows.push(["ایمیل", parsed.email]);
+      rows.push(["__session__", ""]);
+    } else {
+      rows.push(["ایمیل", el.email.value.trim()]);
+      if (plan.mode_type === "organization_id") rows.push(["شناسه سازمانی", el.org.value.trim()]);
+      else rows.push(["__password__", el.password.value]);
+    }
 
     var html = rows.map(function (r) {
       if (r[0] === "__password__") {
         return '<div class="review-row"><span>رمز عبور</span>' +
           '<span class="review-row__pwd"><span id="reviewPwd" data-real="' + escapeHtml(r[1]) + '">••••••••</span>' +
           '<button type="button" id="reviewPwdToggle" class="icon-btn" aria-label="نمایش رمز">' + EYE_SVG + '</button></span></div>';
+      }
+      if (r[0] === "__session__") {
+        return '<div class="review-row"><span>روش حساب</span><span>توکن نشست ChatGPT ✓</span></div>';
       }
       return '<div class="review-row"><span>' + r[0] + "</span><span dir=\"auto\">" + escapeHtml(r[1]) + "</span></div>";
     }).join("");
@@ -325,11 +391,21 @@
       mobile: NULLIK.state.verifiedMobile,
       first_name: el.firstName.value.trim(),
       last_name: el.lastName.value.trim(),
-      email: el.email.value.trim(),
       receipt_token: NULLIK.state.receiptToken
     };
-    if (plan.mode_type === "organization_id") payload.organization_id = el.org.value.trim();
-    else payload.password = el.password.value;
+    if (isSessionPlan() && !sessionFallback) {
+      payload.account_method = "session";
+      payload.session_token = el.sessionInput.value.trim();
+      var parsed = parseSession(el.sessionInput.value);
+      if (parsed.email) payload.email = parsed.email;
+    } else if (plan.mode_type === "organization_id") {
+      payload.email = el.email.value.trim();
+      payload.organization_id = el.org.value.trim();
+    } else {
+      if (isSessionPlan()) payload.account_method = "password";
+      payload.email = el.email.value.trim();
+      payload.password = el.password.value;
+    }
 
     API.post("order/create", payload).then(function (res) {
       if (res.ok && res.data.success) {
@@ -371,6 +447,28 @@
     el.passwordToggle.addEventListener("click", function () {
       el.password.type = el.password.type === "password" ? "text" : "password";
     });
+
+    if (el.openSessionBtn) {
+      el.openSessionBtn.addEventListener("click", function () {
+        window.open(sessionUrl, "_blank", "noopener");
+      });
+    }
+    if (el.sessionFallbackBtn) {
+      el.sessionFallbackBtn.addEventListener("click", function () {
+        sessionFallback = true;
+        applyAccountMode();
+        UI.setError("sessionError", "");
+        el.email.focus();
+      });
+    }
+    if (el.sessionRevertBtn) {
+      el.sessionRevertBtn.addEventListener("click", function () {
+        sessionFallback = false;
+        applyAccountMode();
+        UI.setError("emailError", "");
+        UI.setError("passwordError", "");
+      });
+    }
 
     el.paidBtn.addEventListener("click", function () { goto(6); });
 

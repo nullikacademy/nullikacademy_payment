@@ -62,6 +62,18 @@ final class OrderController extends Controller
             ? Crypto::decrypt($order['password_enc'])
             : null;
 
+        // Decrypt the ChatGPT session token (if any) and surface its expiry.
+        $order['session_json'] = null;
+        $order['session_expires'] = null;
+        if ($order['mode_type'] === 'session_id' && !empty($order['session_token_enc'])) {
+            $json = Crypto::decrypt($order['session_token_enc']);
+            $order['session_json'] = $json;
+            $decoded = json_decode($json, true);
+            if (is_array($decoded) && !empty($decoded['expires'])) {
+                $order['session_expires'] = (string) $decoded['expires'];
+            }
+        }
+
         $receipt = Receipt::firstWhere('order_id', (int) $id);
 
         $this->view('admin/orders/show', [

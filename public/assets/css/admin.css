@@ -159,3 +159,12 @@
 .stat-card__icon { color: var(--accent); }
 .stat-card--success .stat-card__icon { color: var(--success); }
 .stat-card--warning .stat-card__icon { color: var(--warning); }
+
+/* ---------- Session token (order detail) ---------- */
+.session-token { display: flex; flex-direction: column; gap: 12px; }
+.session-token__area {
+  width: 100%; resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem; line-height: 1.55;
+}
+.session-token__actions { display: flex; gap: 10px; flex-wrap: wrap; }

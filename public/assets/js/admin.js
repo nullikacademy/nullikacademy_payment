@@ -114,6 +114,27 @@
         });
       });
     }
+    // Session token (ChatGPT session_id orders): copy + download as .json
+    var tokenWrap = $("sessionToken");
+    if (tokenWrap) {
+      var area = tokenWrap.querySelector(".session-token__area");
+      on($("sessionCopyBtn"), "click", function () {
+        UI.copy(area.value).then(function () { UI.toast("کپی شد", "success"); });
+      });
+      on($("sessionDownloadBtn"), "click", function () {
+        var blob = new Blob([area.value], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = tokenWrap.getAttribute("data-filename") || "session.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        UI.toast("فایل دانلود شد", "success");
+      });
+    }
+
     // Delete order (list rows + detail page)
     document.querySelectorAll("[data-delete-order]").forEach(function (b) {
       on(b, "click", function () {

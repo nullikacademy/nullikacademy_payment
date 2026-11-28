@@ -213,4 +213,16 @@ CREATE TABLE IF NOT EXISTS sms_logs (
 ALTER TABLE tools
     ADD COLUMN color VARCHAR(32) NOT NULL DEFAULT '#0076FA' AFTER logo;
 
+-- ---------- 0014_add_session_mode_to_plans.sql ----------
+ALTER TABLE plans
+    MODIFY COLUMN mode_type
+    ENUM('email_password','organization_id','session_id')
+    NOT NULL DEFAULT 'email_password';
+
+-- ---------- 0015_add_session_token_to_orders.sql ----------
+ALTER TABLE orders
+    MODIFY COLUMN mode_type
+    ENUM('email_password','organization_id','session_id') NOT NULL,
+    ADD COLUMN session_token_enc TEXT DEFAULT NULL AFTER organization_id;
+
 SET FOREIGN_KEY_CHECKS=1;
