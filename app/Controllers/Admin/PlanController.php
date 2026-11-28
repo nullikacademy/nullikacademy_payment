@@ -51,6 +51,11 @@ final class PlanController extends Controller
             'status'        => $data['status'] ?? 'active',
         ]);
 
+        // A non-strict MySQL silently stores '' for an out-of-range ENUM, so a
+        // mode the column does not know would otherwise look saved. Verify it,
+        // and roll back the half-created plan if it did not land.
+        $this->assertModeSaved($id, (string) $data['mode_type'], true);
+
         Response::success(['id' => $id, 'price_irt' => $priceIrt], 'پلن ایجاد شد.');
     }
 
@@ -78,6 +83,8 @@ final class PlanController extends Controller
             'status'        => $data['status'] ?? 'active',
         ]);
 
+        $this->assertModeSaved((int) $id, (string) $data['mode_type']);
+
         Response::success(['price_irt' => $priceIrt], 'پلن به‌روزرسانی شد.');
     }
 
@@ -87,6 +94,31 @@ final class PlanController extends Controller
         $this->ensureCsrf($request);
         Plan::delete((int) $id);
         Response::success([], 'پلن حذف شد.');
+    }
+
+    /**
+     * Confirm the plan's mode_type actually persisted. A MySQL server that is
+     * not in strict mode stores '' for an ENUM value the column does not know
+     * (e.g. 'session_id' before the migration is applied) and reports success,
+     * so without this check the admin is told "saved" when nothing changed.
+     *
+     * @param bool $rollbackOnFail delete the row first (used after create()).
+     */
+    private function assertModeSaved(int $id, string $expected, bool $rollbackOnFail = false): void
+    {
+        $saved = Plan::find($id);
+        if (($saved['mode_type'] ?? '') === $expected) {
+            return;
+        }
+        if ($rollbackOnFail) {
+            Plan::delete($id);
+        }
+        Response::error(
+            'حالت حساب ذخیره نشد؛ ساختار دیتابیس به‌روز نیست. '
+            . 'لطفاً مهاجرت‌ها را اجرا کنید: php database/migrate.php',
+            500,
+            ['mode_type' => ['این مقدار در دیتابیس پشتیبانی نمی‌شود.']]
+        );
     }
 
     private function validatePlan(Request $request): array
