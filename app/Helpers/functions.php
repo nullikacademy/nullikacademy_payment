@@ -167,3 +167,35 @@ if (!function_exists('mobile_to_e164')) {
         return '+98' . substr($mobile, 1);
     }
 }
+
+if (!function_exists('call_button')) {
+    /**
+     * Click-to-call button for an Iranian mobile number, for admin screens.
+     *
+     * The href uses E.164 (+98…) so desktop softphones and mobile dialers
+     * both resolve it, while the number stays plain text next to it so it
+     * can still be selected and copied.
+     *
+     * Returns an empty string when the number is missing or malformed, so
+     * callers can drop it inline without guarding.
+     */
+    function call_button(?string $mobile, string $label = 'تماس با'): string
+    {
+        $normalized = normalize_mobile((string) $mobile);
+        if (!preg_match('/^09\d{9}$/', $normalized)) {
+            return '';
+        }
+
+        $href = '+98' . substr($normalized, 1);
+        $title = $label . ' ' . to_persian_digits($normalized);
+
+        return '<a class="call-btn" href="tel:' . e($href) . '"'
+            . ' title="' . e($title) . '" aria-label="' . e($title) . '">'
+            . '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"'
+            . ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+            . '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6'
+            . ' 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81'
+            . 'a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7'
+            . 'A2 2 0 0 1 22 16.92z"/></svg></a>';
+    }
+}

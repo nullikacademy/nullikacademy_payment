@@ -17,7 +17,7 @@
     <h2 class="detail-card__title">اطلاعات مشتری و سفارش</h2>
     <dl class="detail-list">
       <div><dt>نام</dt><dd><?= e($order['first_name'] . ' ' . $order['last_name']) ?></dd></div>
-      <div><dt>موبایل</dt><dd dir="ltr"><?= e(to_persian_digits($order['mobile'])) ?></dd></div>
+      <div><dt>موبایل</dt><dd><span class="call-cell"><?= call_button($order['mobile']) ?><?= e(to_persian_digits($order['mobile'])) ?></span></dd></div>
       <div><dt>ابزار</dt><dd><?= e($order['tool_name']) ?></dd></div>
       <div><dt>پلن</dt><dd><?= e($order['plan_name']) ?></dd></div>
       <div><dt>مبلغ</dt><dd><?= e(money_irt((int) $order['price_irt'])) ?> تومان (<?= e(to_persian_digits((string) $order['price_usdt'])) ?> USDT)</dd></div>
