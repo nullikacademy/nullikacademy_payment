@@ -61,17 +61,20 @@ final class TelegramService
             $receiptUrl = url('admin/receipts/' . $order['receipt_token']);
         }
 
-        // Account-method line varies by mode. The session token is a live
-        // credential, so — like the password caveat — it is never put in the
-        // message body; the admin opens the panel to read it.
+        // Account lines vary by mode. The session token is a live credential,
+        // so — like the password caveat — it is never put in the message body;
+        // the admin opens the panel to read it.
         $accountLines = [];
-        if ($mode === 'email_password') {
+        if ($mode === 'organization_id') {
+            $accountLines[] = '🏢 <b>شناسه سازمانی:</b> ' . $esc($order['organization_id'] ?? '—');
+        } else {
             $password = (!empty($order['password_enc'])) ? $esc(Crypto::decrypt($order['password_enc'])) : '—';
             $accountLines[] = '🔑 <b>رمز عبور:</b> ' . $password;
-        } elseif ($mode === 'organization_id') {
-            $accountLines[] = '🏢 <b>شناسه سازمانی:</b> ' . $esc($order['organization_id'] ?? '—');
-        } elseif ($mode === 'session_id') {
-            $accountLines[] = '🧩 <b>روش حساب:</b> توکن نشست ChatGPT — در پنل مدیریت';
+            if ($mode === 'session_id') {
+                $accountLines[] = !empty($order['session_token_enc'])
+                    ? '🧩 <b>نشست ChatGPT:</b> ثبت شد — در پنل مدیریت'
+                    : '🧩 <b>نشست ChatGPT:</b> رد شد';
+            }
         }
 
         $lines = array_merge([

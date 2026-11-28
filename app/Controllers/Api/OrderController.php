@@ -59,37 +59,33 @@ final class OrderController extends Controller
         }
 
         // Account validation depends on the plan's mode. A session-token plan
-        // whose customer could not capture the session falls back to email +
-        // password and is recorded as an ordinary email_password order.
+        // collects email + password like a normal account, and MAY additionally
+        // carry an optional ChatGPT session token that speeds up activation.
         $planMode = (string) $plan['mode_type'];
-        $effectiveMode = $planMode;
 
-        if ($planMode === 'email_password') {
-            $account = $this->validate($request, [
-                'email'    => 'required|email|max:190',
-                'password' => 'required|min:4|max:190',
-            ]);
-        } elseif ($planMode === 'organization_id') {
+        if ($planMode === 'organization_id') {
             $account = $this->validate($request, [
                 'email'           => 'required|email|max:190',
                 'organization_id' => 'required|max:190',
             ]);
-        } else { // session_id
-            if ((string) $request->input('account_method', 'session') === 'password') {
-                $effectiveMode = 'email_password';
-                $account = $this->validate($request, [
-                    'email'    => 'required|email|max:190',
-                    'password' => 'required|min:4|max:190',
-                ]);
-            } else {
-                $account = $this->validateSession($request);
+        } else {
+            // email_password and session_id both require email + password.
+            $account = $this->validate($request, [
+                'email'    => 'required|email|max:190',
+                'password' => 'required|min:4|max:190',
+            ]);
+            if ($planMode === 'session_id') {
+                $token = trim((string) $request->input('session_token', ''));
+                if ($token !== '') {
+                    $account['session_token'] = $this->validatedSessionToken($token);
+                }
             }
         }
 
         $payload = array_merge($data, $account, [
             'tool_id'        => (int) $plan['tool_id'],
             'receipt_token'  => $request->input('receipt_token'),
-            'effective_mode' => $effectiveMode,
+            'effective_mode' => $planMode,
         ]);
 
         $result = (new OrderService())->create($payload, $request->ip(), $request->userAgent());
@@ -117,32 +113,20 @@ final class OrderController extends Controller
     }
 
     /**
-     * Validate a pasted ChatGPT session blob. Email is optional here — the
-     * JSON already identifies the account — but kept when the client parsed
-     * one out of it, so the admin list stays searchable.
-     *
-     * @return array{session_token:string,email?:string}
+     * Validate an optional pasted ChatGPT session blob and return it. The
+     * encrypted value is stored in a TEXT column, so the plaintext ceiling
+     * (~45 KB) keeps the base64 ciphertext within TEXT's 64 KB limit while
+     * comfortably fitting any real session payload.
      */
-    private function validateSession(Request $request): array
+    private function validatedSessionToken(string $token): string
     {
-        $token = trim((string) $request->input('session_token', ''));
-        if ($token === '') {
-            Response::error('محتوای نشست را وارد کنید.', 422, ['session_token' => ['این فیلد الزامی است.']]);
+        if (strlen($token) > 45000) {
+            Response::error('محتوای نشست بیش از حد بزرگ است. مطمئن شوید فقط محتوای صفحهٔ نشست را کپی کرده‌اید.', 422);
         }
-        if (strlen($token) > 20000) {
-            Response::error('محتوای نشست بیش از حد بزرگ است. مطمئن شوید فقط صفحهٔ نشست را کپی کرده‌اید.', 422);
-        }
-
         $decoded = json_decode($token, true);
         if (!is_array($decoded) || (!isset($decoded['accessToken']) && !isset($decoded['user']))) {
-            Response::error('توکن نشست معتبر نیست. مطمئن شوید در ChatGPT وارد شده‌اید و کل صفحه را کپی کرده‌اید.', 422);
+            Response::error('توکن نشست معتبر نیست. مطمئن شوید در ChatGPT وارد شده‌اید و کل محتوای صفحه را کپی کرده‌اید.', 422);
         }
-
-        $account = ['session_token' => $token];
-        $email = trim((string) $request->input('email', ''));
-        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 190) {
-            $account['email'] = $email;
-        }
-        return $account;
+        return $token;
     }
 }
