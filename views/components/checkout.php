@@ -79,15 +79,9 @@ $flag = asset('images/iran-flag.svg');
         </div>
       </section>
 
-      <!-- STEP 4: ACCOUNT INFO (mode A/B/C) -->
+      <!-- STEP 4: ACCOUNT INFO (email/password, +optional ChatGPT session) -->
       <section class="cstep" data-step="4" data-session-url="https://chatgpt.com/api/auth/session">
         <h3 class="cstep__title" id="accountTitle">اطلاعات حساب خود را وارد کنید</h3>
-
-        <!-- Shown when a session-token plan has fallen back to email/password -->
-        <div class="session-revert" id="sessionRevertRow" hidden>
-          <span>در حال استفاده از روش «ایمیل و رمز عبور».</span>
-          <button type="button" class="link-btn" id="sessionRevertBtn">بازگشت به روش توکن نشست</button>
-        </div>
 
         <div class="field" id="emailField">
           <label class="field__label">ایمیل</label>
@@ -95,7 +89,7 @@ $flag = asset('images/iran-flag.svg');
           <span class="field__error" id="emailError"></span>
         </div>
 
-        <!-- Mode A: password -->
+        <!-- Mode A / C: password -->
         <div class="field" id="passwordField">
           <label class="field__label">رمز عبور</label>
           <div class="password-input">
@@ -115,12 +109,16 @@ $flag = asset('images/iran-flag.svg');
           <span class="field__error" id="orgError"></span>
         </div>
 
-        <!-- Mode C: ChatGPT session token -->
+        <!-- Mode C extra: optional ChatGPT session token (speeds up activation) -->
         <div class="session-panel" id="sessionPanel" hidden>
+          <div class="session-panel__head">
+            <span class="session-panel__badge">توصیه‌شده برای فعال‌سازی سریع‌تر</span>
+            <h4 class="session-panel__title">ثبت نشست ChatGPT (اختیاری)</h4>
+          </div>
           <ol class="session-steps">
-            <li>با مرورگر <b>Google Chrome</b> وارد اکانت ChatGPT خود شوید (در <span dir="ltr">chatgpt.com</span> لاگین باشید).</li>
-            <li>روی دکمهٔ زیر بزنید تا صفحهٔ نشست شما در تب جدید باز شود.</li>
-            <li>تمام محتوای آن صفحه را انتخاب و کپی کنید و در کادر پایین بچسبانید.</li>
+            <li>با مرورگر <b>Google Chrome</b> در <span dir="ltr">chatgpt.com</span> وارد اکانت خود باشید.</li>
+            <li>روی دکمهٔ زیر بزنید تا صفحهٔ نشست در تب جدید باز شود.</li>
+            <li>کل محتوای آن صفحه را کپی و در کادر زیر بچسبانید.</li>
           </ol>
 
           <button type="button" class="btn btn--ghost btn--block" id="openSessionBtn">
@@ -129,14 +127,13 @@ $flag = asset('images/iran-flag.svg');
           </button>
 
           <div class="field" style="margin-top:14px">
-            <label class="field__label">محتوای صفحهٔ نشست را اینجا بچسبانید</label>
             <textarea id="sessionInput" class="input session-panel__textarea" dir="ltr" rows="5" spellcheck="false" placeholder='{"user":{...},"accessToken":"...","expires":"..."}'></textarea>
-            <p class="field__help">این توکن نزد ما رمزنگاری‌شده نگهداری می‌شود و فقط برای فعال‌سازی اکانت شما استفاده می‌شود.</p>
+            <p class="field__help">این توکن رمزنگاری‌شده نگهداری می‌شود و فقط برای فعال‌سازی اکانت شما استفاده می‌شود.</p>
             <span class="field__error" id="sessionError"></span>
           </div>
 
-          <button type="button" class="link-btn session-panel__fallback" id="sessionFallbackBtn">
-            نمی‌توانم این کار را انجام دهم؛ با ایمیل و رمز عبور ادامه می‌دهم
+          <button type="button" class="link-btn session-panel__skip" id="sessionSkipBtn">
+            فعلاً نمی‌خواهم؛ بدون نشست ادامه می‌دهم (فعال‌سازی کندتر خواهد بود)
           </button>
         </div>
 

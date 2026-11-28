@@ -57,8 +57,9 @@ final class OrderController extends Controller
             Response::notFound();
         }
 
-        // Decrypt password for the admin to provision the account.
-        $order['password_plain'] = $order['mode_type'] === 'email_password'
+        // Decrypt the password for the admin (email_password and session plans
+        // both carry one; a session plan may also carry an optional token).
+        $order['password_plain'] = in_array($order['mode_type'], ['email_password', 'session_id'], true)
             ? Crypto::decrypt($order['password_enc'])
             : null;
 

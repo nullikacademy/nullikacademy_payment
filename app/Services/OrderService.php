@@ -63,14 +63,18 @@ final class OrderService
             }
             $email = (string) $data['email'];
             $organizationId = (string) $data['organization_id'];
-        } else { // session_id
-            if (empty($data['session_token'])) {
-                return ['ok' => false, 'message' => 'توکن نشست الزامی است.'];
+        } else { // session_id: email + password required, session token optional
+            if (empty($data['email']) || empty($data['password'])) {
+                return ['ok' => false, 'message' => 'ایمیل و رمز عبور الزامی است.'];
             }
-            // Stored encrypted (AES-256-GCM), like the password; email is
-            // optional and only present when the client could parse it out.
-            $sessionTokenEnc = Crypto::encrypt((string) $data['session_token']);
-            $email = empty($data['email']) ? null : (string) $data['email'];
+            $email = (string) $data['email'];
+            $passwordEnc = Crypto::encrypt((string) $data['password']);
+            // Optional: the customer may have pasted a ChatGPT session token to
+            // speed up activation. Stored encrypted (AES-256-GCM), like the
+            // password; absent when the customer skipped the step.
+            if (!empty($data['session_token'])) {
+                $sessionTokenEnc = Crypto::encrypt((string) $data['session_token']);
+            }
         }
 
         $mobile = normalize_mobile((string) $data['mobile']);

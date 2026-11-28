@@ -22,18 +22,20 @@
       <div><dt>پلن</dt><dd><?= e($order['plan_name']) ?></dd></div>
       <div><dt>مبلغ</dt><dd><?= e(money_irt((int) $order['price_irt'])) ?> تومان (<?= e(to_persian_digits((string) $order['price_usdt'])) ?> USDT)</dd></div>
       <div><dt>ایمیل</dt><dd dir="ltr"><?= e($order['email'] ?? '—') ?></dd></div>
-      <?php if ($order['mode_type'] === 'email_password'): ?>
+      <?php if (in_array($order['mode_type'], ['email_password', 'session_id'], true)): ?>
       <div><dt>رمز عبور</dt><dd class="reveal" dir="ltr">
         <span class="reveal__masked" data-real="<?= e($order['password_plain']) ?>">••••••••</span>
         <button class="reveal__btn" type="button">نمایش</button>
       </dd></div>
-      <?php elseif ($order['mode_type'] === 'session_id'): ?>
-      <div><dt>روش حساب</dt><dd>توکن نشست ChatGPT</dd></div>
+      <?php endif; ?>
+      <?php if ($order['mode_type'] === 'organization_id'): ?>
+      <div><dt>شناسه سازمانی</dt><dd dir="ltr"><?= e($order['organization_id'] ?? '—') ?></dd></div>
+      <?php endif; ?>
+      <?php if ($order['mode_type'] === 'session_id'): ?>
+      <div><dt>نشست ChatGPT</dt><dd><?= !empty($order['session_json']) ? 'ثبت شده ✓' : 'ثبت نشده (مشتری رد کرد)' ?></dd></div>
       <?php if ($order['session_expires']): ?>
       <div><dt>انقضای نشست</dt><dd dir="ltr"><?= e($order['session_expires']) ?></dd></div>
       <?php endif; ?>
-      <?php else: ?>
-      <div><dt>شناسه سازمانی</dt><dd dir="ltr"><?= e($order['organization_id'] ?? '—') ?></dd></div>
       <?php endif; ?>
       <div><dt>تاریخ ثبت</dt><dd><?= e(to_persian_digits($order['created_at'])) ?></dd></div>
       <div><dt>IP</dt><dd dir="ltr"><?= e($order['ip_address'] ?? '—') ?></dd></div>
@@ -66,7 +68,7 @@
       </div>
     </div>
     <?php else: ?>
-    <p class="page-sub">توکنی ذخیره نشده است.</p>
+    <p class="page-sub">مشتری این مرحله را رد کرد؛ برای فعال‌سازی از ایمیل و رمز عبور استفاده کنید.</p>
     <?php endif; ?>
   </section>
   <?php endif; ?>

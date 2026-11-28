@@ -139,8 +139,20 @@
 /* No-scroll body when modal open */
 body.is-locked { overflow: hidden; }
 
-/* ---------- Session-token account mode (checkout) ---------- */
-.session-panel { display: flex; flex-direction: column; }
+/* ---------- Optional ChatGPT session panel (checkout) ---------- */
+.session-panel {
+  display: flex; flex-direction: column;
+  margin-top: 20px; padding-top: 18px;
+  border-top: 1px dashed var(--border);
+}
+.session-panel__head { margin-bottom: 12px; }
+.session-panel__badge {
+  display: inline-block; margin-bottom: 8px;
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(66,165,255,0.14); border: 1px solid var(--border-strong);
+  color: var(--accent); font-size: 0.72rem; font-weight: 700;
+}
+.session-panel__title { font-size: 1rem; font-weight: 700; color: var(--text); }
 .session-steps {
   margin: 0 0 14px; padding-inline-start: 20px;
   color: var(--text-dim); font-size: 0.88rem; line-height: 2;
@@ -151,11 +163,7 @@ body.is-locked { overflow: hidden; }
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem; line-height: 1.55;
 }
-.session-panel__fallback { margin-top: 16px; align-self: center; color: var(--text-dim); }
-.session-revert {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  justify-content: space-between; margin-bottom: 16px;
-  padding: 10px 14px; border-radius: var(--radius-sm);
-  background: var(--surface-2); border: 1px solid var(--border);
-  font-size: 0.85rem; color: var(--text-dim);
+.session-panel__skip {
+  margin-top: 14px; align-self: center; text-align: center;
+  color: var(--text-mute); font-size: 0.82rem;
 }
