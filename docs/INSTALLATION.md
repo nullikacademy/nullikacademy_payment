@@ -74,6 +74,10 @@ php database/seed.php           # ابزارها، پلن‌ها، تنظیما�
 php database/migrate.php fresh && php database/seed.php
 ```
 
+> `fresh` تمام جدول‌ها را حذف می‌کند و برگشت‌پذیر نیست؛ اگر دیتابیس خالی نباشد
+> پیش از حذف تأیید می‌گیرد. برای اجرای غیرتعاملی (اسکریپت) از
+> `php database/migrate.php fresh --force` استفاده کنید.
+
 > روش جایگزین: فایل یکپارچهٔ `database/schema.sql` را مستقیماً در phpMyAdmin/CLI ایمپورت کنید،
 > سپس فقط `php database/seed.php` را اجرا نمایید.
 
