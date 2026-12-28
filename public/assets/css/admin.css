@@ -184,3 +184,5 @@
 }
 .session-request__result .session-token__actions { align-items: center; }
 .session-request__expiry:empty { display: none; }
+.session-request__missing { min-height: 0; margin: 0; line-height: 2; }
+.session-request__missing code { font-size: 0.82rem; padding: 2px 6px; border-radius: 6px; background: var(--surface); }

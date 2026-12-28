@@ -88,9 +88,13 @@ final class OrderController extends Controller
             'statuses' => Order::STATUSES,
             // A link already issued and still usable, so a page reload shows
             // the same URL instead of making the admin mint another one.
-            'session_link' => $order['mode_type'] === 'session_id'
+            // openForOrder() answers null when migration 0016 has not been
+            // run, and session_link_ready then tells the view to say so
+            // rather than offer a button that cannot work.
+            'session_link'       => $order['mode_type'] === 'session_id'
                 ? SessionLink::openForOrder((int) $id)
                 : null,
+            'session_link_ready' => $order['mode_type'] !== 'session_id' || SessionLink::isInstalled(),
         ], 'admin/layouts/admin');
     }
 
@@ -215,6 +219,10 @@ final class OrderController extends Controller
         // rather than quietly widen what the panel offers.
         if ($order['mode_type'] !== 'session_id') {
             Response::error('این سفارش از نوع نشست ChatGPT نیست.', 422);
+        }
+
+        if (!SessionLink::isInstalled()) {
+            Response::error('جدول لینک‌های نشست ساخته نشده است. ابتدا php database/migrate.php را اجرا کنید.', 503);
         }
 
         $adminId = (new AuthService())->id();

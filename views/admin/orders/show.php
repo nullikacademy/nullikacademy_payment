@@ -1,5 +1,5 @@
 <?php
-/** @var array $order @var array $history @var array $notes @var array $receipt @var array $statuses @var ?array $session_link */
+/** @var array $order @var array $history @var array $notes @var array $receipt @var array $statuses @var ?array $session_link @var bool $session_link_ready */
 ?>
 <div class="page-head page-head--row">
   <div>
@@ -78,7 +78,14 @@
         بارگذاری می‌کند. لینک پس از استفاده یا پس از <?= e(to_persian_digits((string) \App\Models\SessionLink::ttlHours())) ?> ساعت از کار می‌افتد.
       </p>
 
+      <?php if ($session_link_ready): ?>
       <button type="button" class="btn btn--ghost btn--sm" id="sessionLinkBtn">ساخت لینک بارگذاری</button>
+      <?php else: ?>
+      <p class="field__error session-request__missing">
+        این قابلیت هنوز روی دیتابیس نصب نشده است. روی سرور دستور
+        <code dir="ltr">php database/migrate.php</code> را اجرا کنید.
+      </p>
+      <?php endif; ?>
 
       <div class="session-request__result" id="sessionLinkResult"<?= $session_link ? '' : ' hidden' ?>>
         <input type="text" class="input session-request__url" id="sessionLinkUrl" dir="ltr" readonly

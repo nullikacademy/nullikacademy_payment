@@ -41,6 +41,12 @@ final class SessionUploadController extends Controller
     {
         $this->throttle($request);
 
+        // Without migration 0016 there is no table and so no link; a 404 is
+        // the truth here, and keeps a stray request off a fatal query.
+        if (!SessionLink::isInstalled()) {
+            Response::notFound();
+        }
+
         $link = SessionLink::findByToken($token);
         if ($link === null) {
             Response::notFound();
@@ -61,6 +67,12 @@ final class SessionUploadController extends Controller
     public function store(Request $request, string $token): never
     {
         $this->throttle($request);
+
+        // Without migration 0016 there is no table and so no link; a 404 is
+        // the truth here, and keeps a stray request off a fatal query.
+        if (!SessionLink::isInstalled()) {
+            Response::notFound();
+        }
 
         $link = SessionLink::findByToken($token);
         if ($link === null) {

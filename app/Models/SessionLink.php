@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Core\Config;
 use App\Core\Database;
+use App\Core\Logger;
 use App\Core\Model;
+use PDOException;
 
 /**
  * A one-time, expiring link that lets a customer upload a fresh ChatGPT
@@ -22,6 +24,56 @@ final class SessionLink extends Model
 
     /** Default lifetime when nothing is configured. */
     private const FALLBACK_TTL_HOURS = 72;
+
+    /** MySQL's "base table or view not found". */
+    private const SQLSTATE_NO_TABLE = '42S02';
+
+    /** Memoised answer to "has migration 0016 been run here?" */
+    private static ?bool $installed = null;
+
+    /**
+     * Whether the session_links table exists.
+     *
+     * Code reaches a shared host by `git pull`, and the migration is a
+     * separate step someone has to remember. Between the two, every query
+     * here fails — and an order page that dies because an optional feature's
+     * table is absent is a worse failure than the feature being missing. So
+     * callers ask first, and the answer is remembered for the request.
+     */
+    public static function isInstalled(): bool
+    {
+        if (self::$installed !== null) {
+            return self::$installed;
+        }
+
+        try {
+            Database::select('SELECT 1 FROM session_links LIMIT 1');
+            self::$installed = true;
+        } catch (PDOException $e) {
+            self::$installed = self::noteMissingTable($e);
+        }
+
+        return self::$installed;
+    }
+
+    /**
+     * Record a missing table and return false; rethrow anything else.
+     *
+     * A connection failure or a permissions error must not be read as
+     * "the feature is not installed" — that would hide a broken database
+     * behind a tidy message.
+     */
+    private static function noteMissingTable(PDOException $e): bool
+    {
+        if ($e->getCode() !== self::SQLSTATE_NO_TABLE) {
+            throw $e;
+        }
+
+        Logger::warning('session_links table is missing; run php database/migrate.php.');
+        self::$installed = false;
+
+        return false;
+    }
 
     /**
      * Issue a fresh link for an order, retiring any link still open on it.
@@ -75,15 +127,30 @@ final class SessionLink extends Model
         return self::firstWhere('token', $token);
     }
 
-    /** The order's still-usable link, so a page reload shows the same URL. */
+    /**
+     * The order's still-usable link, so a page reload shows the same URL.
+     *
+     * This is the one call made while simply viewing an order, so it absorbs
+     * a missing table itself rather than making every caller probe first —
+     * and the probe's answer is memoised either way, so isInstalled() after
+     * this costs nothing.
+     */
     public static function openForOrder(int $orderId): ?array
     {
-        $rows = Database::select(
-            'SELECT * FROM session_links
-             WHERE order_id = ? AND used_at IS NULL AND expires_at > NOW()
-             ORDER BY id DESC LIMIT 1',
-            [$orderId]
-        );
+        try {
+            $rows = Database::select(
+                'SELECT * FROM session_links
+                 WHERE order_id = ? AND used_at IS NULL AND expires_at > NOW()
+                 ORDER BY id DESC LIMIT 1',
+                [$orderId]
+            );
+        } catch (PDOException $e) {
+            self::noteMissingTable($e);
+            return null;
+        }
+
+        self::$installed = true;
+
         return $rows[0] ?? null;
     }
 
