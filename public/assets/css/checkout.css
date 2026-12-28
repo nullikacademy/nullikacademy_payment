@@ -167,3 +167,18 @@ body.is-locked { overflow: hidden; }
   margin-top: 14px; align-self: center; text-align: center;
   color: var(--text-mute); font-size: 0.82rem;
 }
+
+/* ---------- Customer session.json upload page (one-time link) ---------- */
+.session-upload { max-width: 560px; text-align: start; }
+.session-upload .success__title,
+.session-upload .success__msg { text-align: center; }
+.session-upload .session-panel { border-top: none; margin-top: 10px; padding-top: 0; }
+.session-upload__error { min-height: 0; margin: 12px 0 0; text-align: start; }
+.session-upload__form { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+.session-upload__file { padding: 12px; cursor: pointer; }
+.session-upload__file::file-selector-button {
+  margin-inline-end: 12px; padding: 8px 14px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.session-upload__note { text-align: center; margin-top: 16px; }

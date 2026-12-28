@@ -11,6 +11,7 @@ use App\Core\Session;
 use App\Models\Plan;
 use App\Services\OrderService;
 use App\Services\ReceiptService;
+use App\Services\SessionTokenService;
 
 final class OrderController extends Controller
 {
@@ -113,19 +114,16 @@ final class OrderController extends Controller
     }
 
     /**
-     * Validate an optional pasted ChatGPT session blob and return it. The
-     * encrypted value is stored in a TEXT column, so the plaintext ceiling
-     * (~45 KB) keeps the base64 ciphertext within TEXT's 64 KB limit while
-     * comfortably fitting any real session payload.
+     * Validate an optional pasted ChatGPT session blob and return it.
+     *
+     * The rules live in SessionTokenService so this path and the later
+     * upload-a-replacement path (SessionUploadController) cannot drift.
      */
     private function validatedSessionToken(string $token): string
     {
-        if (strlen($token) > 45000) {
-            Response::error('محتوای نشست بیش از حد بزرگ است. مطمئن شوید فقط محتوای صفحهٔ نشست را کپی کرده‌اید.', 422);
-        }
-        $decoded = json_decode($token, true);
-        if (!is_array($decoded) || (!isset($decoded['accessToken']) && !isset($decoded['user']))) {
-            Response::error('توکن نشست معتبر نیست. مطمئن شوید در ChatGPT وارد شده‌اید و کل محتوای صفحه را کپی کرده‌اید.', 422);
+        $result = (new SessionTokenService())->validate($token);
+        if (!$result['ok']) {
+            Response::error($result['message'], 422);
         }
         return $token;
     }

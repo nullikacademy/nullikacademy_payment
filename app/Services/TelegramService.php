@@ -18,14 +18,53 @@ final class TelegramService
 {
     public function notifyNewOrder(array $order): bool
     {
+        return $this->send($order['id'] ?? null, fn (): string => $this->buildMessage($order));
+    }
+
+    /**
+     * Tell the admin that a customer uploaded a replacement session.json
+     * through a one-time link. The blob itself is a live credential and is
+     * never put in the message, same as the password caveat in buildMessage().
+     */
+    public function notifySessionUploaded(array $order, ?string $expires = null): bool
+    {
+        return $this->send($order['id'] ?? null, function () use ($order, $expires): string {
+            $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+            $lines = [
+                '🧩 <b>نشست ChatGPT جدید بارگذاری شد</b>',
+                '',
+                '🔢 <b>شماره سفارش:</b> ' . $esc($order['order_number'] ?? ''),
+                '👤 <b>مشتری:</b> ' . $esc(($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? '')),
+                '📱 <b>موبایل:</b> ' . $esc($order['mobile'] ?? ''),
+            ];
+            if ($expires !== null && $expires !== '') {
+                $lines[] = '⏳ <b>انقضای نشست:</b> ' . $esc($expires);
+            }
+            $lines[] = '🔐 توکن در پنل مدیریت: ' . url('admin/orders/' . (int) ($order['id'] ?? 0));
+
+            return implode("\n", $lines);
+        });
+    }
+
+    /**
+     * Send one message to the admin chat and log the attempt.
+     *
+     * The message is built lazily so an unconfigured bot costs nothing —
+     * buildMessage() decrypts a password to compose its body.
+     *
+     * @param callable():string $compose
+     */
+    private function send(?int $orderId, callable $compose): bool
+    {
         $cfg = Config::get('services.telegram');
         if (empty($cfg['bot_token']) || empty($cfg['chat_id'])) {
             Logger::warning('Telegram not configured; notification skipped.');
-            TelegramLog::record($order['id'] ?? null, null, '', 'failed', 'not_configured');
+            TelegramLog::record($orderId, null, '', 'failed', 'not_configured');
             return false;
         }
 
-        $message = $this->buildMessage($order);
+        $message = $compose();
         $url = "https://api.telegram.org/bot{$cfg['bot_token']}/sendMessage";
 
         $response = Http::postJson($url, [
@@ -37,7 +76,7 @@ final class TelegramService
 
         $ok = $response['ok'] && (($response['json']['ok'] ?? false) === true);
         TelegramLog::record(
-            $order['id'] ?? null,
+            $orderId,
             (string) $cfg['chat_id'],
             $message,
             $ok ? 'sent' : 'failed',

@@ -13,7 +13,6 @@ $basePath = dirname(__DIR__);
 require $basePath . '/app/Core/Autoloader.php';
 App\Core\Autoloader::register();
 
-use App\Core\App;
 use App\Core\Database;
 
 // Bootstrap config/env without HTTP side-effects.

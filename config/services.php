@@ -42,6 +42,13 @@ return [
         'resend_cooldown' => (int) Env::get('OTP_RESEND_COOLDOWN', 60),
     ],
 
+    // One-time links that let a customer upload a fresh ChatGPT session.json
+    // onto an order that is already saved. The token in the URL is the only
+    // secret, so the link is single-use and expires.
+    'session_link' => [
+        'ttl_hours' => (int) Env::get('SESSION_LINK_TTL_HOURS', 72),
+    ],
+
     'rate_limits' => [
         'otp_per_hour'      => (int) Env::get('RATE_LIMIT_OTP_PER_HOUR', 8),
         'login_per_15min'   => (int) Env::get('RATE_LIMIT_LOGIN_PER_15MIN', 5),

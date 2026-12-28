@@ -1,5 +1,5 @@
 <?php
-/** @var array $order @var array $history @var array $notes @var array $receipt @var array $statuses */
+/** @var array $order @var array $history @var array $notes @var array $receipt @var array $statuses @var ?array $session_link */
 ?>
 <div class="page-head page-head--row">
   <div>
@@ -70,6 +70,29 @@
     <?php else: ?>
     <p class="page-sub">مشتری این مرحله را رد کرد؛ برای فعال‌سازی از ایمیل و رمز عبور استفاده کنید.</p>
     <?php endif; ?>
+
+    <div class="session-request" id="sessionRequest" data-order="<?= (int) $order['id'] ?>">
+      <h3 class="session-request__title">درخواست فایل نشست جدید از مشتری</h3>
+      <p class="page-sub">
+        یک لینک یک‌بار مصرف می‌سازد که مشتری با آن فایل <span dir="ltr">session.json</span> تازه را
+        بارگذاری می‌کند. لینک پس از استفاده یا پس از <?= e(to_persian_digits((string) \App\Models\SessionLink::ttlHours())) ?> ساعت از کار می‌افتد.
+      </p>
+
+      <button type="button" class="btn btn--ghost btn--sm" id="sessionLinkBtn">ساخت لینک بارگذاری</button>
+
+      <div class="session-request__result" id="sessionLinkResult"<?= $session_link ? '' : ' hidden' ?>>
+        <input type="text" class="input session-request__url" id="sessionLinkUrl" dir="ltr" readonly
+               value="<?= $session_link ? e(url('session/' . $session_link['token'])) : '' ?>">
+        <div class="session-token__actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="sessionLinkCopyBtn">کپی لینک</button>
+          <a class="btn btn--ghost btn--sm" id="sessionLinkOpen" href="<?= $session_link ? e(url('session/' . $session_link['token'])) : '#' ?>" target="_blank" rel="noopener">باز کردن</a>
+          <?= telegram_button($order['mobile'], 'ارسال لینک در تلگرام به') ?>
+        </div>
+        <p class="page-sub session-request__expiry" id="sessionLinkExpiry">
+          <?= $session_link ? 'اعتبار لینک تا ' . e(to_persian_digits(substr((string) $session_link['expires_at'], 0, 16))) : '' ?>
+        </p>
+      </div>
+    </div>
   </section>
   <?php endif; ?>
 

@@ -168,3 +168,19 @@
   font-size: 0.8rem; line-height: 1.55;
 }
 .session-token__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- Request a new session.json from the customer ---------- */
+.session-request {
+  margin-top: 20px; padding-top: 18px;
+  border-top: 1px dashed var(--border);
+  display: flex; flex-direction: column; gap: 12px; align-items: flex-start;
+}
+.session-request__title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.session-request__result { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.session-request__url {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.session-request__result .session-token__actions { align-items: center; }
+.session-request__expiry:empty { display: none; }

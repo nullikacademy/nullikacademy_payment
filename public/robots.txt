@@ -4,5 +4,6 @@ Allow: /assets/
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
+Disallow: /session/
 
 Sitemap: /sitemap.xml
