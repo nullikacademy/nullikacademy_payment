@@ -11,10 +11,25 @@ final class Otp extends Model
 {
     protected static string $table = 'otps';
 
+    /**
+     * The newest code for a mobile, with expiry and age answered by the
+     * database rather than by PHP.
+     *
+     * `expires_at` and `created_at` are written on the database's clock
+     * (NOW()), and on shared hosting that clock is often not the one
+     * date_default_timezone_set() gives PHP. Reading those columns back and
+     * running strtotime() on them parses database time as app time, so every
+     * comparison is wrong by the offset between the two — which is why this
+     * returns `is_expired` and `age_seconds` instead of the raw timestamps
+     * for callers to do arithmetic on.
+     */
     public static function latestForMobile(string $mobile): ?array
     {
         return Database::selectOne(
-            'SELECT * FROM otps WHERE mobile = ? ORDER BY id DESC LIMIT 1',
+            'SELECT *,
+                    (expires_at <= NOW()) AS is_expired,
+                    TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age_seconds
+             FROM otps WHERE mobile = ? ORDER BY id DESC LIMIT 1',
             [$mobile]
         );
     }

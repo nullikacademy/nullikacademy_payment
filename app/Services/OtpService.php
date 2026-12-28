@@ -25,10 +25,11 @@ final class OtpService
     {
         $cfg = Config::get('services.otp');
 
-        // Resend cooldown based on the latest record.
+        // Resend cooldown based on the latest record. The age comes from the
+        // database, which wrote created_at — see Otp::latestForMobile().
         $latest = Otp::latestForMobile($mobile);
         if ($latest && !$latest['verified']) {
-            $age = time() - strtotime($latest['created_at']);
+            $age = max(0, (int) $latest['age_seconds']);
             $cooldown = (int) $cfg['resend_cooldown'];
             if ($age < $cooldown) {
                 return [
@@ -84,7 +85,9 @@ final class OtpService
             return ['ok' => false, 'message' => 'کدی برای این شماره یافت نشد. مجدداً درخواست دهید.'];
         }
 
-        if (strtotime($record['expires_at']) < time()) {
+        // Expiry is decided by the database, which wrote expires_at — see
+        // Otp::latestForMobile().
+        if ((int) $record['is_expired'] === 1) {
             return ['ok' => false, 'message' => 'کد تأیید منقضی شده است.'];
         }
 

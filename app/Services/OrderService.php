@@ -179,7 +179,10 @@ final class OrderService
                 'tool'  => $order['tool_name'],
                 'plan'  => $order['plan_name'],
                 'price' => number_format((float) $order['price_irt']),
-                'date'  => jalali_date(strtotime($order['created_at'] ?? 'now')),
+                // time(), not strtotime(created_at): the row was stamped on
+                // the database's clock seconds ago, and parsing it as app
+                // time would date the SMS by the offset between the two.
+                'date'  => jalali_date(),
             ]);
         } catch (\Throwable $e) {
             Logger::error('SMS notify failed.', ['error' => $e->getMessage()]);
