@@ -3,18 +3,21 @@
 declare(strict_types=1);
 
 /**
- * Migration runner.
+ * Migration runner (command line).
  * Usage:
  *   php database/migrate.php                  Run all pending migrations
  *   php database/migrate.php fresh            Drop all tables, then re-run
  *   php database/migrate.php fresh --force    ... without the confirmation
+ *
+ * The logic lives in App\Services\MigrationRunner, shared with the admin
+ * panel's database page — a cPanel account often has no shell.
  */
 
 $basePath = dirname(__DIR__);
 require $basePath . '/app/Core/Autoloader.php';
 App\Core\Autoloader::register();
 
-use App\Core\Database;
+use App\Services\MigrationRunner;
 
 // Bootstrap config/env without HTTP side-effects.
 App\Core\Env::load($basePath . '/.env');
@@ -35,13 +38,13 @@ if (!in_array($command, ['migrate', 'fresh'], true)) {
     exit(1);
 }
 
-$pdo = Database::connection();
+$runner = new MigrationRunner();
 
 fwrite(STDOUT, "Nullik Academy — Database Migrator\n");
 fwrite(STDOUT, str_repeat('=', 42) . "\n");
 
 if ($command === 'fresh') {
-    $tables = array_map(static fn (array $row) => array_values($row)[0], Database::select('SHOW TABLES'));
+    $tables = $runner->tables();
 
     // `fresh` destroys every table, orders and receipts included, and the
     // command sits one keystroke away from a plain migrate in the install
@@ -49,7 +52,7 @@ if ($command === 'fresh') {
     // says otherwise, for a scripted rebuild.
     if ($tables !== [] && !$force) {
         $database = (string) config('database.database', '');
-        fwrite(STDOUT, "About to DROP " . count($tables) . " table(s) from `{$database}`, destroying all data.\n");
+        fwrite(STDOUT, 'About to DROP ' . count($tables) . " table(s) from `{$database}`, destroying all data.\n");
 
         if (!stream_isatty(STDIN)) {
             fwrite(STDERR, "Refusing to run unattended. Re-run with --force if that is what you want.\n");
@@ -64,50 +67,23 @@ if ($command === 'fresh') {
     }
 
     fwrite(STDOUT, "Dropping all tables...\n");
-    $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach ($tables as $table) {
-        $pdo->exec("DROP TABLE IF EXISTS `{$table}`");
+    foreach ($runner->dropAllTables() as $table) {
         fwrite(STDOUT, "  dropped {$table}\n");
     }
-    $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 }
 
-// Track which migrations have run.
-$pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    migration VARCHAR(255) NOT NULL,
-    batch INT NOT NULL,
-    ran_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    UNIQUE KEY uniq_migration (migration)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-
-$ran = array_column(Database::select('SELECT migration FROM migrations'), 'migration');
-$batch = (int) Database::scalar('SELECT COALESCE(MAX(batch),0) FROM migrations') + 1;
-
-$files = glob($basePath . '/database/migrations/*.sql') ?: [];
-sort($files);
-
-$applied = 0;
-foreach ($files as $file) {
-    $name = basename($file, '.sql');
-    if (in_array($name, $ran, true)) {
-        continue;
-    }
-
-    $sql = file_get_contents($file);
+foreach ($runner->pending() as $name) {
     fwrite(STDOUT, "Migrating: {$name}\n");
-
-    try {
-        $pdo->exec($sql);
-        Database::insert('INSERT INTO migrations (migration, batch) VALUES (?, ?)', [$name, $batch]);
-        $applied++;
-    } catch (Throwable $e) {
-        fwrite(STDERR, "  FAILED ({$name}): {$e->getMessage()}\n");
-        fwrite(STDERR, "  Stopped here; migrations before this one have been applied.\n");
-        exit(1);
-    }
 }
 
+$result = $runner->run();
+
+if ($result['failed'] !== null) {
+    fwrite(STDERR, "  FAILED ({$result['failed']['migration']}): {$result['failed']['error']}\n");
+    fwrite(STDERR, "  Stopped here; migrations before this one have been applied.\n");
+    exit(1);
+}
+
+$applied = count($result['applied']);
 fwrite(STDOUT, str_repeat('=', 42) . "\n");
 fwrite(STDOUT, $applied === 0 ? "Nothing to migrate. Database is up to date.\n" : "Applied {$applied} migration(s).\n");

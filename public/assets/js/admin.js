@@ -24,6 +24,35 @@
     });
   }
 
+  /* ---------- Database migrations (hosts without a shell) ---------- */
+  function initMigrations() {
+    var btn = $("runMigrationsBtn");
+    if (!btn) return;
+    var out = $("migrationResult");
+
+    on(btn, "click", function () {
+      if (!confirm("مهاجرت‌های در انتظار روی دیتابیس اجرا شوند؟")) return;
+      btn.disabled = true;
+      out.textContent = "در حال اجرا...";
+      adminPost("/admin/database/migrate").then(function (res) {
+        var d = res.data || {};
+        var names = (d.data && d.data.applied) || [];
+        out.textContent = d.message || (res.ok ? "انجام شد" : "خطا");
+        if (res.ok && d.success) {
+          UI.toast(d.message || "انجام شد", "success");
+          // Re-read from the server rather than patching the lists by hand.
+          setTimeout(function () { window.location.reload(); }, 1200);
+        } else {
+          btn.disabled = false;
+          UI.toast(d.message || "اجرای مهاجرت ناموفق بود", "error");
+          if (names.length) {
+            out.textContent += "  (اجرا شده تا این لحظه: " + names.join("، ") + ")";
+          }
+        }
+      });
+    });
+  }
+
   /* ---------- Logout ---------- */
   function initLogout() {
     on($("logoutBtn"), "click", function () {
@@ -465,6 +494,7 @@
     initSettings();
     initContent();
     initCharts();
+    initMigrations();
   }
 
   if (document.readyState !== "loading") init();

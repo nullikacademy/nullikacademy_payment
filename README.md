@@ -106,6 +106,7 @@ php -S 127.0.0.1:8000 -t public
 | POST | `/api/upload-receipt` | بارگذاری رسید |
 | POST | `/api/order/create` | ثبت سفارش |
 | POST | `/admin/orders/{id}/session-link` | ساخت لینک یک‌بار مصرف بارگذاری نشست |
+| POST | `/admin/database/migrate` | اجرای مهاجرت‌های در انتظار از پنل (میزبان بدون شِل) |
 | GET / POST | `/session/{token}` | صفحهٔ بارگذاری نشست توسط مشتری (HTML) |
 | POST | `/admin/login` | ورود مدیر |
 

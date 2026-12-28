@@ -43,6 +43,7 @@ if (!function_exists('navActive')) {
       <?php endif; ?>
       <a href="<?= e(url('admin/content')) ?>" class="admin-nav__link <?= navActive('/admin/content', $uri) ?>">متن‌های سایت</a>
       <a href="<?= e(url('admin/settings')) ?>" class="admin-nav__link <?= navActive('/admin/settings', $uri) ?>">تنظیمات</a>
+      <a href="<?= e(url('admin/database')) ?>" class="admin-nav__link <?= navActive('/admin/database', $uri) ?>">دیتابیس</a>
       <a href="<?= e(url('admin/diagnostics')) ?>" class="admin-nav__link <?= navActive('/admin/diagnostics', $uri) ?>">عیب‌یابی</a>
     </nav>
   </aside>

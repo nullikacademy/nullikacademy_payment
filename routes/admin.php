@@ -10,6 +10,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\AdminUserController;
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\ContentController;
+use App\Controllers\Admin\DatabaseController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\OrderController;
@@ -66,6 +67,10 @@ $router->group(['prefix' => '/admin', 'middleware' => ['AdminAuthMiddleware']], 
     // Site texts
     $router->get('/content', [ContentController::class, 'index']);
     $router->post('/content', [ContentController::class, 'update']);
+
+    // Database migrations (for hosts without shell access)
+    $router->get('/database', [DatabaseController::class, 'index']);
+    $router->post('/database/migrate', [DatabaseController::class, 'migrate']);
 
     // Diagnostics
     $router->get('/diagnostics', [DiagnosticsController::class, 'index']);
