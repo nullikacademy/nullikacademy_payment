@@ -1,10 +1,26 @@
 -- ============================================================
 -- Nullik Academy — Consolidated Database Schema (MySQL 8+)
--- Generated from database/migrations/*.sql
+-- GENERATED FILE — do not edit by hand.
+-- Run: php database/build-schema.php
+-- Source: database/migrations/*.sql
 -- Charset: utf8mb4 / utf8mb4_unicode_ci
 -- ============================================================
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
+
+-- ---------- migration ledger ----------
+-- A database created from this file has already applied every migration
+-- below. Without this table and its rows, the first run of the migrations
+-- (from the CLI or the admin panel's دیتابیس page) would try to re-apply
+-- them and fail on a column that is already there.
+CREATE TABLE IF NOT EXISTS migrations (
+    id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    migration VARCHAR(255) NOT NULL,
+    batch     INT NOT NULL,
+    ran_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uniq_migration (migration)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- 0001_create_tools_table.sql ----------
 CREATE TABLE IF NOT EXISTS tools (
@@ -210,22 +226,56 @@ CREATE TABLE IF NOT EXISTS sms_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- 0013_add_color_to_tools.sql ----------
-ALTER TABLE tools
-    ADD COLUMN color VARCHAR(32) NOT NULL DEFAULT '#0076FA' AFTER logo;
+-- Give each tool a brand colour.
+--
+-- Guarded, because a database created by importing database/schema.sql has
+-- this column already but no migration history: a bare ADD COLUMN then fails
+-- with "Duplicate column name" the first time anyone runs the migrations.
+-- information_schema + PREPARE is used rather than ADD COLUMN IF NOT EXISTS,
+-- which MariaDB has and MySQL does not.
+SET @ddl := (
+    SELECT IF(COUNT(*) > 0,
+              'DO 0',
+              'ALTER TABLE tools ADD COLUMN color VARCHAR(32) NOT NULL DEFAULT ''#0076FA'' AFTER logo')
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tools' AND COLUMN_NAME = 'color'
+);
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- ---------- 0014_add_session_mode_to_plans.sql ----------
-ALTER TABLE plans
-    MODIFY COLUMN mode_type
-    ENUM('email_password','organization_id','session_id')
-    NOT NULL DEFAULT 'email_password';
+-- Add the ChatGPT "session token" account mode to plans.
+-- MODIFY COLUMN restates the whole type, so re-running it is harmless and
+-- it needs no guard.
+ALTER TABLE plans MODIFY COLUMN mode_type ENUM('email_password','organization_id','session_id') NOT NULL DEFAULT 'email_password';
 
 -- ---------- 0015_add_session_token_to_orders.sql ----------
-ALTER TABLE orders
-    MODIFY COLUMN mode_type
-    ENUM('email_password','organization_id','session_id') NOT NULL,
-    ADD COLUMN session_token_enc TEXT DEFAULT NULL AFTER organization_id;
+-- Orders gain the session_id mode and an encrypted column for the pasted
+-- session JSON (AES-256-GCM, like password_enc).
+-- A session-plan order whose customer fell back to email/password is stored
+-- as an ordinary email_password order, so this enum value only appears on
+-- orders that actually carry a session token.
+--
+-- MODIFY COLUMN restates the whole type, so re-running it is harmless.
+-- ADD COLUMN is not, and is guarded for the same reason as 0013.
+ALTER TABLE orders MODIFY COLUMN mode_type ENUM('email_password','organization_id','session_id') NOT NULL;
+SET @ddl := (
+    SELECT IF(COUNT(*) > 0,
+              'DO 0',
+              'ALTER TABLE orders ADD COLUMN session_token_enc TEXT DEFAULT NULL AFTER organization_id')
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'session_token_enc'
+);
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- ---------- 0016_create_session_links_table.sql ----------
+-- One-time, expiring links that let a customer upload a fresh ChatGPT
+-- session.json onto an order that is already saved. The token is the only
+-- secret, so a row is single-use (used_at) and time-boxed (expires_at).
+-- One CREATE = one statement, matching the runner's one-exec-per-file contract.
 CREATE TABLE IF NOT EXISTS session_links (
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id    INT UNSIGNED NOT NULL,
@@ -240,5 +290,26 @@ CREATE TABLE IF NOT EXISTS session_links (
     KEY idx_session_links_order (order_id),
     CONSTRAINT fk_session_links_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- record the ledger ----------
+-- INSERT IGNORE, so re-importing this file over an existing database
+-- leaves the real ran_at timestamps alone.
+INSERT IGNORE INTO migrations (migration, batch) VALUES
+    ('0001_create_tools_table', 1),
+    ('0002_create_plans_table', 1),
+    ('0003_create_users_table', 1),
+    ('0004_create_otps_table', 1),
+    ('0005_create_orders_table', 1),
+    ('0006_create_order_status_history_table', 1),
+    ('0007_create_receipts_table', 1),
+    ('0008_create_admins_table', 1),
+    ('0009_create_admin_notes_table', 1),
+    ('0010_create_settings_table', 1),
+    ('0011_create_telegram_logs_table', 1),
+    ('0012_create_sms_logs_table', 1),
+    ('0013_add_color_to_tools', 1),
+    ('0014_add_session_mode_to_plans', 1),
+    ('0015_add_session_token_to_orders', 1),
+    ('0016_create_session_links_table', 1);
 
 SET FOREIGN_KEY_CHECKS=1;
