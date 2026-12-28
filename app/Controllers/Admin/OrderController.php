@@ -11,6 +11,7 @@ use App\Models\AdminNote;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Receipt;
+use App\Models\SessionLink;
 use App\Models\Tool;
 use App\Services\AuthService;
 use App\Services\Crypto;
@@ -85,6 +86,11 @@ final class OrderController extends Controller
             'notes'    => AdminNote::forOrder((int) $id),
             'receipt'  => $receipt,
             'statuses' => Order::STATUSES,
+            // A link already issued and still usable, so a page reload shows
+            // the same URL instead of making the admin mint another one.
+            'session_link' => $order['mode_type'] === 'session_id'
+                ? SessionLink::openForOrder((int) $id)
+                : null,
         ], 'admin/layouts/admin');
     }
 
@@ -187,6 +193,45 @@ final class OrderController extends Controller
             'admin_name' => e($admin['full_name'] ?? $admin['username'] ?? 'ادمین'),
             'created_at' => date('Y-m-d H:i'),
         ], 'یادداشت ثبت شد.');
+    }
+
+    /**
+     * POST /admin/orders/{id}/session-link
+     *
+     * Mint a one-time link the customer can use to upload a fresh ChatGPT
+     * session.json onto this order. Issuing a new one retires whichever link
+     * was still open, so only ever one is live per order.
+     */
+    public function issueSessionLink(Request $request, string $id): never
+    {
+        $this->ensureCsrf($request);
+
+        $order = Order::find((int) $id);
+        if (!$order) {
+            Response::error('سفارش یافت نشد.', 404);
+        }
+
+        // Only session-mode orders have anywhere to put the blob. Refuse
+        // rather than quietly widen what the panel offers.
+        if ($order['mode_type'] !== 'session_id') {
+            Response::error('این سفارش از نوع نشست ChatGPT نیست.', 422);
+        }
+
+        $adminId = (new AuthService())->id();
+        $link = SessionLink::issue((int) $id, $adminId);
+
+        \App\Core\Logger::audit('session_link_issued', [
+            'order_id' => (int) $id,
+            'number'   => (string) $order['order_number'],
+            'link_id'  => $link['id'],
+            'admin_id' => $adminId,
+        ]);
+
+        Response::success([
+            'url'        => url('session/' . $link['token']),
+            'expires_at' => $link['expires_at'],
+            'ttl_hours'  => SessionLink::ttlHours(),
+        ], 'لینک بارگذاری نشست ساخته شد.');
     }
 
     /** GET /admin/orders/export */

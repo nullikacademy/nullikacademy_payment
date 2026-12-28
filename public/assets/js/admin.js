@@ -135,6 +135,41 @@
       });
     }
 
+    // One-time link the customer uses to upload a fresh session.json.
+    // The server renders a still-usable link on page load; this only mints
+    // a new one and refreshes the row.
+    var linkWrap = $("sessionRequest");
+    if (linkWrap) {
+      var urlField = $("sessionLinkUrl");
+      var openLink = $("sessionLinkOpen");
+      var result = $("sessionLinkResult");
+
+      on($("sessionLinkBtn"), "click", function () {
+        var btn = this;
+        btn.disabled = true;
+        adminPost("/admin/orders/" + linkWrap.getAttribute("data-order") + "/session-link")
+          .then(function (res) {
+            btn.disabled = false;
+            if (!res.ok || !res.data.success) {
+              UI.toast((res.data && res.data.message) || "ساخت لینک ناموفق بود", "error");
+              return;
+            }
+            // href is set as a DOM property, never interpolated into markup.
+            urlField.value = res.data.data.url;
+            openLink.href = res.data.data.url;
+            result.hidden = false;
+            var expires = String(res.data.data.expires_at || "").slice(0, 16);
+            $("sessionLinkExpiry").textContent = expires ? "اعتبار لینک تا " + UI.toPersian(expires) : "";
+            UI.toast("لینک ساخته شد؛ آن را برای مشتری بفرستید", "success");
+          });
+      });
+
+      on($("sessionLinkCopyBtn"), "click", function () {
+        if (!urlField.value) return;
+        UI.copy(urlField.value).then(function () { UI.toast("لینک کپی شد", "success"); });
+      });
+    }
+
     // Delete order (list rows + detail page)
     document.querySelectorAll("[data-delete-order]").forEach(function (b) {
       on(b, "click", function () {
